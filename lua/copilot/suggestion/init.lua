@@ -6,6 +6,7 @@ local hl_group = require("copilot.highlight").group
 local util = require("copilot.util")
 local logger = require("copilot.logger")
 local suggestion_util = require("copilot.suggestion.utils")
+local suggestion_syntax = require("copilot.suggestion.syntax")
 local keymaps = require("copilot.keymaps")
 
 local M = {}
@@ -306,9 +307,21 @@ function M.update_preview(ctx)
 
   local has_control_chars = string.find(suggestion_line1, "%c") ~= nil or #displayLines > 1
 
+  -- Build virt_text with syntax highlighting if enabled
+  local virt_text
+  local filetype = vim.bo.filetype
+  local use_syntax = config.suggestion.syntax_highlight and suggestion_syntax.is_supported(filetype)
+
+  if use_syntax then
+    local context_prefix = string.sub(current_line, 1, cursor_col - 1)
+    virt_text = suggestion_syntax.parse_line(suggestion_line1, filetype, context_prefix)
+  else
+    virt_text = { { suggestion_line1, hl_group.CopilotSuggestion } }
+  end
+
   local extmark = {
     id = copilot.extmark_id,
-    virt_text = { { suggestion_line1, hl_group.CopilotSuggestion } },
+    virt_text = virt_text,
     -- inline does not support system control characters
     virt_text_pos = has_control_chars and "eol" or "inline",
     hl_mode = "replace",
@@ -321,7 +334,13 @@ function M.update_preview(ctx)
   if #displayLines > 1 then
     extmark.virt_lines = {}
     for i = 2, #displayLines do
-      extmark.virt_lines[i - 1] = { { displayLines[i], hl_group.CopilotSuggestion } }
+      local line_chunks
+      if use_syntax then
+        line_chunks = suggestion_syntax.parse_line(displayLines[i], filetype, "")
+      else
+        line_chunks = { { displayLines[i], hl_group.CopilotSuggestion } }
+      end
+      extmark.virt_lines[i - 1] = line_chunks
     end
     if #annot > 0 then
       extmark.virt_lines[#displayLines] = { { " " }, { annot, hl_group.CopilotAnnotation } }

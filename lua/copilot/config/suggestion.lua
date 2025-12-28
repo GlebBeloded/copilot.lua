@@ -7,6 +7,7 @@
 ---@field debounce integer Debounce time in milliseconds
 ---@field trigger_on_accept boolean To either trigger the suggestion on accept or pass the keystroke to the buffer
 ---@field suggestion_notification SuggestionNotification|nil Callback function whenever a suggestion is triggered
+---@field syntax_highlight boolean Whether to enable syntax highlighting for suggestions (uses treesitter)
 ---@field keymap SuggestionKeymapConfig Keymap for the suggestion
 
 ---@class (exact) SuggestionKeymapConfig
@@ -26,6 +27,7 @@ local suggestion = {
     debounce = 15,
     trigger_on_accept = true,
     suggestion_notification = nil,
+    syntax_highlight = true,
     keymap = {
       accept = "<M-l>",
       accept_word = false,
@@ -44,6 +46,7 @@ function suggestion.validate(config)
   vim.validate("debounce", config.debounce, { "number", "nil" })
   vim.validate("trigger_on_accept", config.trigger_on_accept, "boolean")
   vim.validate("suggestion_notification", config.suggestion_notification, { "function", "nil" })
+  vim.validate("syntax_highlight", config.syntax_highlight, "boolean")
   vim.validate("keymap", config.keymap, "table")
   vim.validate("keymap.accept", config.keymap.accept, { "string", "boolean" })
   vim.validate("keymap.accept_word", config.keymap.accept_word, { "string", "boolean" })
